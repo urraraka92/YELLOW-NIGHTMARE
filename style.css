@@ -1,404 +1,222 @@
-
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Share+Tech+Mono&display=swap');
-
-/* =====================================
-   YELLOW NIGHTMARE
-   HORROR GAME DESIGN
-===================================== */
-
 * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
-html, body {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #080805;
-    font-family: 'Orbitron', sans-serif;
-    color: white;
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #080806;
+  color: #fff;
+  font-family: "Share Tech Mono", monospace;
+}
+
+#game {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
 canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-/* =====================================
-   INTERFACE DU JEU
-===================================== */
+/* HUD */
+
+#hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
 
 #info {
-    position: absolute;
-    top: 25px;
-    left: 28px;
-    z-index: 3;
-    padding: 18px 22px;
-    background: rgba(0,0,0,0.65);
-    border-left: 3px solid #e6ca42;
-    backdrop-filter: blur(8px);
-    box-shadow: 0 0 25px rgba(0,0,0,.5);
-    pointer-events: none;
+  position: absolute;
+  top: 24px;
+  left: 25px;
+  padding: 14px 18px;
+  background: rgba(5, 5, 3, 0.62);
+  border-left: 3px solid #e6c34b;
+  backdrop-filter: blur(5px);
+  text-shadow: 0 0 8px #000;
 }
 
 #info h2 {
-    color: #e6ca42;
-    font-size: 19px;
-    font-weight: 900;
-    letter-spacing: 3px;
-    margin-bottom: 12px;
-    text-shadow: 0 0 12px #d4ae24;
+  color: #f3d46a;
+  font-family: "Orbitron", sans-serif;
+  font-size: 15px;
+  letter-spacing: 3px;
+  margin-bottom: 10px;
 }
 
-#level {
-    font-size: 11px;
-    letter-spacing: 2px;
-    color: white;
-    margin-bottom: 8px;
-}
-
+#level,
 #status {
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 13px;
-    color: #c9c9b5;
+  color: #d7d0ad;
+  font-size: 12px;
+  letter-spacing: 1px;
+  margin-top: 5px;
 }
-
-/* =====================================
-   VISEUR
-===================================== */
 
 #crosshair {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    color: rgba(255,255,255,.9);
-    font-size: 24px;
-    text-shadow: 0 0 8px white;
-    pointer-events: none;
-    z-index: 4;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: rgba(255, 255, 255, 0.8);
+  font-family: Arial, sans-serif;
+  font-size: 23px;
+  text-shadow: 0 0 5px #000;
 }
-
-/* =====================================
-   MESSAGES
-===================================== */
 
 #message {
-    position: absolute;
-    top: 43%;
-    width: 100%;
-    text-align: center;
-    color: #ffdf57;
-    font-size: clamp(20px, 4vw, 42px);
-    font-weight: 900;
-    letter-spacing: 5px;
-    text-shadow:
-        0 0 10px red,
-        0 0 30px black;
-    pointer-events: none;
-    z-index: 5;
-    animation: messagePulse 1.5s infinite;
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffe28a;
+  font-size: 17px;
+  letter-spacing: 2px;
+  text-align: center;
+  text-shadow: 0 0 10px #000;
 }
 
-@keyframes messagePulse {
-    0%, 100% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: .65;
-    }
-}
-
-/* =====================================
-   MENU PRINCIPAL
-===================================== */
+/* MENU */
 
 #start {
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    background:
-        radial-gradient(
-            ellipse at center,
-            rgba(110,91,16,.22),
-            rgba(0,0,0,.96) 75%
-        ),
-        linear-gradient(
-            90deg,
-            rgba(0,0,0,.9),
-            rgba(20,18,8,.7),
-            rgba(0,0,0,.9)
-        );
-
-    overflow: auto;
-    animation: menuAppear 1.3s ease;
-}
-
-/* EFFET VHS */
-
-#start::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-
-    background:
-        repeating-linear-gradient(
-            0deg,
-            transparent,
-            transparent 3px,
-            rgba(255,255,255,.025) 4px
-        );
-
-    opacity: .5;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.9)),
+    radial-gradient(ellipse at center, #51451c 0%, #17150c 55%, #050504 100%);
 }
 
 .menu-content {
-    position: relative;
-    text-align: center;
-    width: min(650px, 92%);
-    padding: 35px 20px;
-    animation: titleAppear 1.5s ease;
+  width: min(560px, 100%);
+  padding: 40px;
+  text-align: center;
+  border: 1px solid rgba(231, 195, 75, 0.32);
+  background: rgba(8, 8, 5, 0.78);
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
 }
-
-/* =====================================
-   SOUS-TITRE
-===================================== */
 
 .subtitle {
-    color: #b7a43c;
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 13px;
-    letter-spacing: 8px;
-    margin-bottom: 25px;
-    animation: blink 2s infinite;
+  color: #b6a36a;
+  font-size: 11px;
+  letter-spacing: 5px;
+  margin-bottom: 18px;
 }
-
-/* =====================================
-   TITRE
-===================================== */
 
 #start h1 {
-    font-size: clamp(42px, 9vw, 88px);
-    line-height: 1.05;
-    font-weight: 900;
-    letter-spacing: 5px;
-    color: #e5ca54;
-
-    text-shadow:
-        0 0 5px #fff0a0,
-        0 0 15px #d6ad24,
-        0 0 35px #987814,
-        0 0 75px rgba(190,145,20,.4);
-
-    animation: titleGlow 3s infinite alternate;
+  font-family: "Orbitron", sans-serif;
+  font-size: clamp(42px, 8vw, 72px);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: 4px;
+  color: #f2d36d;
+  text-shadow: 0 0 15px rgba(238, 195, 72, 0.35);
 }
 
-/* =====================================
-   SÉPARATEUR
-===================================== */
+#start h1 span {
+  color: #fff1bd;
+}
 
 .separator {
-    width: 180px;
-    height: 2px;
-    margin: 30px auto;
-
-    background: linear-gradient(
-        90deg,
-        transparent,
-        #e6ca42,
-        transparent
-    );
-
-    box-shadow: 0 0 12px #e6ca42;
+  width: 100px;
+  height: 2px;
+  margin: 25px auto;
+  background: #e4c04e;
+  box-shadow: 0 0 12px #d6ad36;
 }
-
-/* =====================================
-   DESCRIPTION
-===================================== */
 
 .description {
-    font-family: 'Share Tech Mono', monospace;
-    color: #d3d0b6;
-    font-size: 15px;
-    letter-spacing: 6px;
-    margin-bottom: 35px;
+  max-width: 390px;
+  margin: 0 auto 25px;
+  color: #bdb8a6;
+  font-size: 14px;
+  line-height: 1.7;
 }
 
-/* =====================================
-   BOUTON JOUER
-===================================== */
-
 button {
-    position: relative;
-    padding: 18px 65px;
-
-    background: transparent;
-    border: 1px solid #e5ca54;
-
-    color: #e5ca54;
-    font-family: 'Orbitron', sans-serif;
-    font-weight: 800;
-    font-size: 17px;
-    letter-spacing: 5px;
-
-    cursor: pointer;
-    overflow: hidden;
-
-    transition: .4s;
-
-    box-shadow: 0 0 15px rgba(220,190,50,.15);
+  padding: 16px 25px;
+  border: 1px solid #e4c04e;
+  background: #c5a43d;
+  color: #141106;
+  font-family: "Orbitron", sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: 0.2s ease;
 }
 
 button:hover {
-    color: black;
-    background: #e5ca54;
-
-    box-shadow:
-        0 0 15px #e5ca54,
-        0 0 40px rgba(229,202,84,.5);
-
-    transform: scale(1.06);
+  background: #ffe28a;
+  box-shadow: 0 0 25px rgba(255, 218, 103, 0.45);
+  transform: translateY(-2px);
 }
-
-button:active {
-    transform: scale(.96);
-}
-
-/* =====================================
-   COMMANDES
-===================================== */
 
 .controls {
-    margin: 45px auto 0;
-    padding: 20px;
-
-    width: min(390px, 100%);
-
-    background: rgba(255,255,255,.035);
-    border: 1px solid rgba(229,202,84,.2);
-
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.controls p {
-    color: #e5ca54;
-    font-size: 12px;
-    letter-spacing: 4px;
-    margin-bottom: 5px;
+  margin-top: 30px;
+  color: #898575;
+  font-size: 12px;
+  line-height: 2;
 }
 
 .controls span {
-    font-family: 'Share Tech Mono', monospace;
-    color: #aaa998;
-    font-size: 12px;
-    letter-spacing: 1px;
+  color: #e7cd76;
 }
-
-/* =====================================
-   FOOTER
-===================================== */
 
 .footer {
-    color: #555;
-    font-size: 9px;
-    letter-spacing: 3px;
-    margin-top: 35px;
+  margin-top: 25px;
+  color: #615b47;
+  font-size: 10px;
+  letter-spacing: 2px;
 }
 
-/* =====================================
-   ANIMATIONS
-===================================== */
+/* Effets d'écran */
 
-@keyframes titleGlow {
-    from {
-        text-shadow:
-            0 0 5px #fff0a0,
-            0 0 15px #d6ad24,
-            0 0 35px #987814;
-    }
-
-    to {
-        text-shadow:
-            0 0 10px white,
-            0 0 25px #e6ca42,
-            0 0 55px #b58b14;
-    }
+#game::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.12;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 3px,
+    rgba(0, 0, 0, 0.5) 4px
+  );
 }
-
-@keyframes blink {
-    0%, 100% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: .4;
-    }
-}
-
-@keyframes menuAppear {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes titleAppear {
-    from {
-        opacity: 0;
-        transform: translateY(25px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* =====================================
-   RESPONSIVE
-===================================== */
 
 @media (max-width: 600px) {
+  .menu-content {
+    padding: 25px 18px;
+  }
 
-    #info {
-        top: 12px;
-        left: 12px;
-        padding: 12px;
-    }
+  #info {
+    top: 10px;
+    left: 10px;
+    padding: 10px;
+  }
 
-    #info h2 {
-        font-size: 14px;
-    }
+  #info h2 {
+    font-size: 11px;
+  }
 
-    .subtitle {
-        font-size: 10px;
-        letter-spacing: 4px;
-    }
-
-    .description {
-        font-size: 11px;
-        letter-spacing: 3px;
-    }
-
-    button {
-        padding: 15px 40px;
-    }
-
-    .controls {
-        margin-top: 25px;
-    }
+  #level,
+  #status {
+    font-size: 10px;
+  }
 }
