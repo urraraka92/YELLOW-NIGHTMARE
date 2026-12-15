@@ -1,32 +1,109 @@
 
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>YELLOW NIGHTMARE</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>YELLOW NIGHTMARE</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap"
+          rel="stylesheet">
 </head>
+
 <body>
 
-  <div id="info">
-    <h2>YELLOW NIGHTMARE</h2>
-    <p id="level">Niveau 0 - Backrooms</p>
-    <p id="status">Trouve la sortie...</p>
-  </div>
+    <!-- INTERFACE DU JEU -->
 
-  <div id="crosshair">+</div>
-  <div id="message"></div>
+    <div id="info">
 
-  <div id="start">
-    <h1>YELLOW NIGHTMARE</h1>
-    <p>YOU ARE NOT ALONE...</p>
-    <p>ZQSD / WASD : Bouger</p>
-    <p>Souris : Regarder</p>
-    <p>E : Ouvrir la porte</p>
-    <button onclick="startGame()">JOUER</button>
-  </div>
+        <h2>YELLOW NIGHTMARE</h2>
 
-  <script type="module" src="game.js"></script>
+        <p id="level">
+            Niveau 0 - Backrooms
+        </p>
+
+        <p id="status">
+            Trouve la sortie...
+        </p>
+
+    </div>
+
+
+    <!-- VISEUR -->
+
+    <div id="crosshair">
+        +
+    </div>
+
+
+    <!-- MESSAGES -->
+
+    <div id="message"></div>
+
+
+    <!-- MENU PRINCIPAL -->
+
+    <div id="start">
+
+        <div class="menu-content">
+
+            <p class="subtitle">
+                A HORROR EXPERIENCE
+            </p>
+
+            <h1>
+                YELLOW<br>
+                NIGHTMARE
+            </h1>
+
+            <div class="separator"></div>
+
+            <p class="description">
+                YOU ARE NOT ALONE...
+            </p>
+
+            <button onclick="startGame()">
+                JOUER
+            </button>
+
+            <div class="controls">
+
+                <p>COMMANDES</p>
+
+                <span>ZQSD / WASD : BOUGER</span>
+
+                <span>SOURIS : REGARDER</span>
+
+                <span>E : OUVRIR LA PORTE</span>
+
+                <span>R : RECOMMENCER</span>
+
+            </div>
+
+            <p class="footer">
+                YELLOW NIGHTMARE © 2026
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- SCRIPT THREE.JS -->
+
+    <script type="module" src="game.js"></script>
+
 </body>
 </html>
