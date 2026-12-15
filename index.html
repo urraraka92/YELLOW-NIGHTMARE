@@ -1,109 +1,48 @@
-
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
-    <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>YELLOW NIGHTMARE</title>
-
-    <link rel="stylesheet" href="style.css">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-
-    <link rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossorigin>
-
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap"
-          rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YELLOW NIGHTMARE</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 </head>
-
 <body>
-
-    <!-- INTERFACE DU JEU -->
-
-    <div id="info">
-
+  <div id="game">
+    <div id="hud">
+      <div id="info">
         <h2>YELLOW NIGHTMARE</h2>
-
-        <p id="level">
-            Niveau 0 - Backrooms
-        </p>
-
-        <p id="status">
-            Trouve la sortie...
-        </p>
-
+        <div id="level">ZONE : BACKROOMS</div>
+        <div id="status">OBJECTIF : TROUVER LA SORTIE</div>
+      </div>
+      <div id="crosshair">+</div>
+      <div id="message"></div>
     </div>
-
-
-    <!-- VISEUR -->
-
-    <div id="crosshair">
-        +
-    </div>
-
-
-    <!-- MESSAGES -->
-
-    <div id="message"></div>
-
-
-    <!-- MENU PRINCIPAL -->
 
     <div id="start">
-
-        <div class="menu-content">
-
-            <p class="subtitle">
-                A HORROR EXPERIENCE
-            </p>
-
-            <h1>
-                YELLOW<br>
-                NIGHTMARE
-            </h1>
-
-            <div class="separator"></div>
-
-            <p class="description">
-                YOU ARE NOT ALONE...
-            </p>
-
-            <button onclick="startGame()">
-                JOUER
-            </button>
-
-            <div class="controls">
-
-                <p>COMMANDES</p>
-
-                <span>ZQSD / WASD : BOUGER</span>
-
-                <span>SOURIS : REGARDER</span>
-
-                <span>E : OUVRIR LA PORTE</span>
-
-                <span>R : RECOMMENCER</span>
-
-            </div>
-
-            <p class="footer">
-                YELLOW NIGHTMARE © 2026
-            </p>
-
+      <div class="menu-content">
+        <div class="subtitle">UNE EXPÉRIENCE D'HORREUR</div>
+        <h1>YELLOW<br><span>NIGHTMARE</span></h1>
+        <div class="separator"></div>
+        <p class="description">
+          Tu es perdu dans un endroit qui ne devrait pas exister.
+          Explore les couloirs, trouve la sortie et reste vigilant.
+        </p>
+        <button id="play-button" onclick="startGame()">ENTRER DANS LE CAUCHEMAR</button>
+        <div class="controls">
+          <p><span>ZQSD / WASD</span> — Se déplacer</p>
+          <p><span>SOURIS</span> — Regarder autour de toi</p>
+          <p><span>SHIFT</span> — Courir</p>
+          <p><span>E</span> — Interagir avec la sortie</p>
+          <p><span>ÉCHAP</span> — Libérer la souris</p>
         </div>
-
+        <div class="footer">YELLOW NIGHTMARE · VERSION 2.0</div>
+      </div>
     </div>
+  </div>
 
-
-    <!-- SCRIPT THREE.JS -->
-
-    <script type="module" src="game.js"></script>
-
+  <script type="module" src="game.js"></script>
 </body>
 </html>
