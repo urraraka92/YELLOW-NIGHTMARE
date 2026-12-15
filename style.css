@@ -1,3 +1,4 @@
+
 * {
   margin: 0;
   padding: 0;
@@ -5,72 +6,66 @@
 }
 
 body {
-  width: 100vw;
-  height: 100vh;
   overflow: hidden;
   background: #080806;
   color: #fff;
   font-family: "Share Tech Mono", monospace;
 }
 
-#game {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
 canvas {
   display: block;
-  width: 100%;
-  height: 100%;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
 }
 
-/* HUD */
-
-#hud {
-  position: absolute;
+#game-ui {
+  position: fixed;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
-  z-index: 5;
 }
 
 #info {
   position: absolute;
   top: 24px;
-  left: 25px;
-  padding: 14px 18px;
-  background: rgba(5, 5, 3, 0.62);
-  border-left: 3px solid #e6c34b;
+  left: 28px;
+  padding: 15px 20px;
+  background: rgba(8, 8, 5, 0.72);
+  border-left: 3px solid #d5bd35;
   backdrop-filter: blur(5px);
   text-shadow: 0 0 8px #000;
 }
 
-#info h2 {
-  color: #f3d46a;
-  font-family: "Orbitron", sans-serif;
+.game-name {
+  font-family: Orbitron, sans-serif;
   font-size: 15px;
+  font-weight: 800;
   letter-spacing: 3px;
-  margin-bottom: 10px;
+  color: #e6d65c;
+  margin-bottom: 8px;
 }
 
-#level,
+#level {
+  font-size: 13px;
+  color: #ddd6a2;
+  margin-bottom: 5px;
+}
+
 #status {
-  color: #d7d0ad;
   font-size: 12px;
-  letter-spacing: 1px;
-  margin-top: 5px;
+  color: #9c9b82;
 }
 
 #crosshair {
   position: absolute;
-  left: 50%;
   top: 50%;
+  left: 50%;
   transform: translate(-50%, -50%);
-  color: rgba(255, 255, 255, 0.8);
+  color: #fff3bb;
+  font-size: 24px;
   font-family: Arial, sans-serif;
-  font-size: 23px;
-  text-shadow: 0 0 5px #000;
+  text-shadow: 0 0 8px #000;
 }
 
 #message {
@@ -78,145 +73,121 @@ canvas {
   bottom: 12%;
   left: 50%;
   transform: translateX(-50%);
-  color: #ffe28a;
-  font-size: 17px;
-  letter-spacing: 2px;
+  color: #f3e7a0;
+  font-size: 18px;
   text-align: center;
-  text-shadow: 0 0 10px #000;
+  text-shadow: 0 0 12px #000;
+  letter-spacing: 2px;
+  opacity: 0;
+  transition: opacity 0.3s;
 }
 
-/* MENU */
-
 #start {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 5;
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: 25px;
+  align-items: center;
+  padding: 20px;
+  pointer-events: auto;
   background:
-    linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.9)),
-    radial-gradient(ellipse at center, #51451c 0%, #17150c 55%, #050504 100%);
+    radial-gradient(ellipse at center, rgba(89, 73, 22, 0.22), transparent 55%),
+    linear-gradient(rgba(0, 0, 0, 0.76), rgba(0, 0, 0, 0.94));
 }
 
 .menu-content {
-  width: min(560px, 100%);
-  padding: 40px;
+  width: min(620px, 100%);
+  padding: 42px 35px;
   text-align: center;
-  border: 1px solid rgba(231, 195, 75, 0.32);
-  background: rgba(8, 8, 5, 0.78);
-  box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+  border: 1px solid rgba(218, 192, 64, 0.4);
+  background: rgba(10, 10, 7, 0.88);
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.8);
 }
 
 .subtitle {
-  color: #b6a36a;
-  font-size: 11px;
+  color: #b7a84a;
+  font-size: 12px;
   letter-spacing: 5px;
-  margin-bottom: 18px;
+  margin-bottom: 22px;
 }
 
-#start h1 {
-  font-family: "Orbitron", sans-serif;
-  font-size: clamp(42px, 8vw, 72px);
-  font-weight: 900;
-  line-height: 0.95;
-  letter-spacing: 4px;
-  color: #f2d36d;
-  text-shadow: 0 0 15px rgba(238, 195, 72, 0.35);
-}
-
-#start h1 span {
-  color: #fff1bd;
+h1 {
+  font-family: Orbitron, sans-serif;
+  font-size: clamp(42px, 8vw, 75px);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: 5px;
+  color: #e5d45c;
+  text-shadow: 0 0 12px rgba(221, 193, 52, 0.45);
 }
 
 .separator {
   width: 100px;
   height: 2px;
   margin: 25px auto;
-  background: #e4c04e;
-  box-shadow: 0 0 12px #d6ad36;
+  background: #c6ad35;
+  box-shadow: 0 0 12px #c6ad35;
 }
 
 .description {
-  max-width: 390px;
-  margin: 0 auto 25px;
-  color: #bdb8a6;
-  font-size: 14px;
-  line-height: 1.7;
+  max-width: 430px;
+  margin: 0 auto 28px;
+  color: #b9b6a2;
+  font-size: 15px;
+  line-height: 1.8;
 }
 
 button {
+  pointer-events: auto;
   padding: 16px 25px;
-  border: 1px solid #e4c04e;
-  background: #c5a43d;
-  color: #141106;
-  font-family: "Orbitron", sans-serif;
+  border: 1px solid #e1cc4c;
+  background: rgba(160, 132, 25, 0.12);
+  color: #f1df72;
+  font-family: Orbitron, sans-serif;
   font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 1px;
+  font-weight: 600;
+  letter-spacing: 2px;
   cursor: pointer;
-  transition: 0.2s ease;
+  transition: 0.25s;
 }
 
 button:hover {
-  background: #ffe28a;
-  box-shadow: 0 0 25px rgba(255, 218, 103, 0.45);
-  transform: translateY(-2px);
+  background: #c5aa32;
+  color: #111;
+  box-shadow: 0 0 25px rgba(218, 190, 53, 0.4);
 }
 
 .controls {
   margin-top: 30px;
-  color: #898575;
-  font-size: 12px;
+  color: #8d8a78;
+  font-size: 13px;
   line-height: 2;
 }
 
 .controls span {
-  color: #e7cd76;
+  color: #d7c65a;
 }
 
 .footer {
-  margin-top: 25px;
-  color: #615b47;
+  margin-top: 30px;
+  color: #827a46;
   font-size: 10px;
   letter-spacing: 2px;
 }
 
-/* Effets d'écran */
-
-#game::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  opacity: 0.12;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 3px,
-    rgba(0, 0, 0, 0.5) 4px
-  );
-}
-
 @media (max-width: 600px) {
   .menu-content {
-    padding: 25px 18px;
+    padding: 30px 18px;
   }
 
-  #info {
-    top: 10px;
-    left: 10px;
-    padding: 10px;
-  }
-
-  #info h2 {
+  .controls {
     font-size: 11px;
   }
 
-  #level,
-  #status {
-    font-size: 10px;
+  #info {
+    top: 12px;
+    left: 12px;
+    padding: 10px;
   }
 }
