@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,38 +8,41 @@
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 </head>
+
 <body>
-  <div id="game">
-    <div id="hud">
-      <div id="info">
-        <h2>YELLOW NIGHTMARE</h2>
-        <div id="level">ZONE : BACKROOMS</div>
-        <div id="status">OBJECTIF : TROUVER LA SORTIE</div>
-      </div>
-      <div id="crosshair">+</div>
-      <div id="message"></div>
+  <div id="game-ui">
+    <div id="info">
+      <div class="game-name">YELLOW NIGHTMARE</div>
+      <div id="level">NIVEAU 1 — BACKROOMS</div>
+      <div id="status">EXPLORATION</div>
     </div>
+
+    <div id="crosshair">+</div>
+
+    <div id="message"></div>
 
     <div id="start">
       <div class="menu-content">
         <div class="subtitle">UNE EXPÉRIENCE D'HORREUR</div>
-        <h1>YELLOW<br><span>NIGHTMARE</span></h1>
+        <h1>YELLOW<br>NIGHTMARE</h1>
         <div class="separator"></div>
         <p class="description">
           Tu es perdu dans un endroit qui ne devrait pas exister.
-          Explore les couloirs, trouve la sortie et reste vigilant.
+          Trouve la sortie. Ne laisse pas la créature te trouver.
         </p>
+
         <button id="play-button" onclick="startGame()">ENTRER DANS LE CAUCHEMAR</button>
+
         <div class="controls">
           <p><span>ZQSD / WASD</span> — Se déplacer</p>
-          <p><span>SOURIS</span> — Regarder autour de toi</p>
+          <p><span>SOURIS</span> — Regarder autour de soi</p>
           <p><span>SHIFT</span> — Courir</p>
-          <p><span>E</span> — Interagir avec la sortie</p>
           <p><span>ÉCHAP</span> — Libérer la souris</p>
         </div>
-        <div class="footer">YELLOW NIGHTMARE · VERSION 2.0</div>
+
+        <div class="footer">ATTENTION : QUELQUE CHOSE RÔDE DANS LES COULOIRS...</div>
       </div>
     </div>
   </div>
