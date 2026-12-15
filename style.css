@@ -1,85 +1,339 @@
 
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Share+Tech+Mono&display=swap');
+
 * {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
 body {
-  overflow: hidden;
-  background: black;
-  font-family: Arial, sans-serif;
+    overflow: hidden;
+    background: #080805;
+    font-family: 'Orbitron', sans-serif;
+    color: white;
 }
 
+/* =================================
+   INTERFACE DU JEU
+================================= */
+
 #info {
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  color: white;
-  text-shadow: 0 0 8px black;
-  z-index: 2;
+    position: absolute;
+    top: 25px;
+    left: 28px;
+    z-index: 3;
+    padding: 18px 22px;
+    background: rgba(0,0,0,0.65);
+    border-left: 3px solid #e6ca42;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 0 25px rgba(0,0,0,.5);
 }
 
 #info h2 {
-  color: #e6cf55;
-  letter-spacing: 3px;
-  margin-bottom: 10px;
+    color: #e6ca42;
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+    text-shadow: 0 0 12px #d4ae24;
 }
+
+#level {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: white;
+    margin-bottom: 8px;
+}
+
+#status {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: #c9c9b5;
+}
+
+/* =================================
+   VISEUR
+================================= */
 
 #crosshair {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: white;
-  font-size: 24px;
-  pointer-events: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: rgba(255,255,255,.9);
+    font-size: 24px;
+    text-shadow: 0 0 8px white;
+    pointer-events: none;
+    z-index: 4;
 }
+
+/* =================================
+   MESSAGES
+================================= */
 
 #message {
-  position: absolute;
-  top: 45%;
-  width: 100%;
-  text-align: center;
-  color: white;
-  font-size: 30px;
-  text-shadow: 0 0 15px red;
-  pointer-events: none;
+    position: absolute;
+    top: 43%;
+    width: 100%;
+    text-align: center;
+    color: #ffdf57;
+    font-size: clamp(20px, 4vw, 42px);
+    font-weight: 900;
+    letter-spacing: 5px;
+    text-shadow:
+        0 0 10px red,
+        0 0 30px black;
+    pointer-events: none;
+    z-index: 5;
+    animation: messagePulse 1.5s infinite;
 }
+
+@keyframes messagePulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .65; }
+}
+
+/* =================================
+   MENU PRINCIPAL
+================================= */
 
 #start {
-  position: absolute;
-  inset: 0;
-  background: rgba(0,0,0,.94);
-  color: white;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 20px;
-  z-index: 5;
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(ellipse at center,
+        rgba(110,91,16,.22),
+        rgba(0,0,0,.96) 75%),
+        linear-gradient(90deg,
+        rgba(0,0,0,.9),
+        rgba(20,18,8,.7),
+        rgba(0,0,0,.9));
+    overflow: auto;
+    animation: menuAppear 1.3s ease;
 }
+
+#start::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        repeating-linear-gradient(
+            0deg,
+            transparent,
+            transparent 3px,
+            rgba(255,255,255,.025) 4px
+        );
+    opacity: .5;
+}
+
+.menu-content {
+    position: relative;
+    text-align: center;
+    width: min(650px, 92%);
+    padding: 35px 20px;
+    animation: titleAppear 1.5s ease;
+}
+
+/* PETIT SOUS-TITRE */
+
+.subtitle {
+    color: #b7a43c;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 8px;
+    margin-bottom: 25px;
+    animation: blink 2s infinite;
+}
+
+/* GRAND TITRE */
 
 #start h1 {
-  font-size: 48px;
-  color: #e6cf55;
-  letter-spacing: 5px;
-  text-shadow: 0 0 20px #c5a900;
-  text-align: center;
+    font-size: clamp(42px, 9vw, 88px);
+    line-height: 1.05;
+    font-weight: 900;
+    letter-spacing: 5px;
+    color: #e5ca54;
+    text-shadow:
+        0 0 5px #fff0a0,
+        0 0 15px #d6ad24,
+        0 0 35px #987814,
+        0 0 75px rgba(190,145,20,.4);
+    animation: titleGlow 3s infinite alternate;
 }
 
+/* SÉPARATEUR */
+
+.separator {
+    width: 180px;
+    height: 2px;
+    margin: 30px auto;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #e6ca42,
+        transparent
+    );
+    box-shadow: 0 0 12px #e6ca42;
+}
+
+/* DESCRIPTION */
+
+.description {
+    font-family: 'Share Tech Mono', monospace;
+    color: #d3d0b6;
+    font-size: 15px;
+    letter-spacing: 6px;
+    margin-bottom: 35px;
+}
+
+/* =================================
+   BOUTON JOUER
+================================= */
+
 button {
-  padding: 15px 40px;
-  border: 2px solid #e6cf55;
-  background: #d5b832;
-  color: black;
-  font-size: 20px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: .3s;
+    position: relative;
+    padding: 18px 65px;
+    background: transparent;
+    border: 1px solid #e5ca54;
+    color: #e5ca54;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 800;
+    font-size: 17px;
+    letter-spacing: 5px;
+    cursor: pointer;
+    overflow: hidden;
+    transition: .4s;
+    box-shadow: 0 0 15px rgba(220,190,50,.15);
 }
 
 button:hover {
-  background: black;
-  color: #e6cf55;
+    color: black;
+    background: #e5ca54;
+    box-shadow:
+        0 0 15px #e5ca54,
+        0 0 40px rgba(229,202,84,.5);
+    transform: scale(1.06);
+}
+
+/* =================================
+   COMMANDES
+================================= */
+
+.controls {
+    margin: 45px auto 0;
+    padding: 20px;
+    width: min(390px, 100%);
+    background: rgba(255,255,255,.035);
+    border: 1px solid rgba(229,202,84,.2);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.controls p {
+    color: #e5ca54;
+    font-size: 12px;
+    letter-spacing: 4px;
+    margin-bottom: 5px;
+}
+
+.controls span {
+    font-family: 'Share Tech Mono', monospace;
+    color: #aaa998;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+/* =================================
+   FOOTER
+================================= */
+
+.footer {
+    color: #555;
+    font-size: 9px;
+    letter-spacing: 3px;
+    margin-top: 35px;
+}
+
+/* =================================
+   ANIMATIONS
+================================= */
+
+@keyframes titleGlow {
+    from {
+        text-shadow:
+            0 0 5px #fff0a0,
+            0 0 15px #d6ad24,
+            0 0 35px #987814;
+    }
+
+    to {
+        text-shadow:
+            0 0 10px white,
+            0 0 25px #e6ca42,
+            0 0 55px #b58b14;
+    }
+}
+
+@keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .4; }
+}
+
+@keyframes menuAppear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes titleAppear {
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =================================
+   RESPONSIVE
+================================= */
+
+@media (max-width: 600px) {
+
+    #info {
+        top: 12px;
+        left: 12px;
+        padding: 12px;
+    }
+
+    #info h2 {
+        font-size: 14px;
+    }
+
+    .subtitle {
+        font-size: 10px;
+        letter-spacing: 4px;
+    }
+
+    .description {
+        font-size: 11px;
+        letter-spacing: 3px;
+    }
+
+    button {
+        padding: 15px 40px;
+    }
+
+    .controls {
+        margin-top: 25px;
+    }
 }
