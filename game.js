@@ -1,36 +1,41 @@
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+/* =====================================
+   YELLOW NIGHTMARE — CONFIGURATION
+===================================== */
 
-// ==========================================
-//          YELLOW NIGHTMARE
-// ==========================================
-
-// SCENE
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x17160d);
-scene.fog = new THREE.Fog(0x17160d, 5, 38);
+scene.background = new THREE.Color(0x17150d);
+scene.fog = new THREE.FogExp2(0x77704b, 0.035);
 
 const camera = new THREE.PerspectiveCamera(
-  75, window.innerWidth / window.innerHeight, 0.1, 1000
+  75,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  150
 );
 
-camera.position.set(0, 1.7, 12);
+camera.position.set(0, 1.7, 5);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
-document.body.appendChild(renderer.domElement);
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
 
-// GROUPES
-const world = new THREE.Group();
-const monster = new THREE.Group();
+document.getElementById("game").prepend(renderer.domElement);
 
-scene.add(world);
-scene.add(monster);
+/* =====================================
+   VARIABLES
+===================================== */
 
-// VARIABLES
-let level = 0;
+let currentLevel = 0;
 let gameStarted = false;
 let gameOver = false;
 let victory = false;
@@ -38,634 +43,703 @@ let victory = false;
 let yaw = 0;
 let pitch = 0;
 
-let keys = {};
-let colliders = [];
+let moveForward = false;
+let moveBackward = false;
+let moveLeft = false;
+let moveRight = false;
+let running = false;
 
-let exitDoor;
-let monsterSpeed = 1.5;
+let velocityY = 0;
+let canJump = true;
+
+let monster;
+let monsterSpeed = 1.35;
+let monsterActive = false;
 
 const clock = new THREE.Clock();
+const colliders = [];
+const worldObjects = [];
+const keys = {};
 
-const yellowWall = new THREE.MeshStandardMaterial({
-  color: 0xd6c45b,
-  roughness: 1
-});
+const messageElement = document.getElementById("message");
+const levelElement = document.getElementById("level");
+const statusElement = document.getElementById("status");
+const startMenu = document.getElementById("start");
 
-const yellowFloor = new THREE.MeshStandardMaterial({
-  color: 0x77705a,
-  roughness: 1
-});
+/* =====================================
+   TEXTURE GENERATOR
+===================================== */
 
-const concrete = new THREE.MeshStandardMaterial({
-  color: 0x55575b,
-  roughness: 1
-});
+function makeTexture(type, baseColor, options = {}) {
+  const size = options.size || 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
 
-const blackMaterial = new THREE.MeshStandardMaterial({
-  color: 0x111111
-});
+  const ctx = canvas.getContext("2d");
 
-// ==========================================
-// MUSIQUE STRESSANTE
-// ==========================================
+  ctx.fillStyle = baseColor;
+  ctx.fillRect(0, 0, size, size);
 
-let audioContext;
-let musicStarted = false;
-let musicMaster;
-let drone1;
-let drone2;
-let highNote;
+  if (type === "wallpaper") {
+    // Papier peint jaune légèrement usé
+    for (let i = 0; i < 9000; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      const alpha = Math.random() * 0.13;
 
-function startMusic() {
+      ctx.fillStyle = Math.random() > 0.5
+        ? `rgba(255,245,170,${alpha})`
+        : `rgba(75,55,15,${alpha})`;
 
-  if (musicStarted) {
-    audioContext.resume();
-    return;
+      ctx.fillRect(x, y, 1 + Math.random() * 3, 1 + Math.random() * 3);
+    }
+
+    // Légères bandes verticales du papier peint
+    for (let x = 0; x < size; x += 64) {
+      ctx.fillStyle = "rgba(90,65,20,0.07)";
+      ctx.fillRect(x, 0, 3, size);
+    }
+
+    // Traces et taches
+    for (let i = 0; i < 45; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      const radius = 5 + Math.random() * 35;
+
+      const gradient = ctx.createRadialGradient(
+        x, y, 1, x, y, radius
+      );
+
+      gradient.addColorStop(0, "rgba(95,65,20,0.15)");
+      gradient.addColorStop(1, "rgba(95,65,20,0)");
+
+      ctx.fillStyle = gradient;
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+
+    // Fines rayures
+    for (let i = 0; i < 28; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+
+      ctx.strokeStyle = "rgba(70,50,15,0.12)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.random() * 12, y + 15 + Math.random() * 35);
+      ctx.stroke();
+    }
   }
 
-  audioContext = new (
-    window.AudioContext || window.webkitAudioContext
-  )();
+  if (type === "carpet") {
+    // Moquette beige
+    for (let i = 0; i < 30000; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
 
-  musicStarted = true;
+      ctx.fillStyle = Math.random() > 0.5
+        ? "rgba(255,255,220,0.10)"
+        : "rgba(40,30,10,0.10)";
 
-  musicMaster = audioContext.createGain();
-  musicMaster.gain.value = 0.045;
-  musicMaster.connect(audioContext.destination);
+      ctx.fillRect(x, y, 1, 2 + Math.random() * 3);
+    }
 
-  // BOURDONNEMENT GRAVE
-  drone1 = audioContext.createOscillator();
-  drone2 = audioContext.createOscillator();
+    // Motifs de moquette
+    for (let y = 0; y < size; y += 16) {
+      ctx.fillStyle = "rgba(100,75,35,0.035)";
+      ctx.fillRect(0, y, size, 1);
+    }
 
-  drone1.type = "sawtooth";
-  drone2.type = "sine";
+    // Taches
+    for (let i = 0; i < 30; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      const radius = 5 + Math.random() * 30;
 
-  drone1.frequency.value = 55;
-  drone2.frequency.value = 58.27;
+      ctx.fillStyle = `rgba(80,60,30,${Math.random() * 0.09})`;
+      ctx.beginPath();
+      ctx.ellipse(x, y, radius, radius * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 
-  const filter = audioContext.createBiquadFilter();
-  filter.type = "lowpass";
-  filter.frequency.value = 180;
+  if (type === "concrete") {
+    // Béton du parking
+    for (let i = 0; i < 18000; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
 
-  const droneVolume = audioContext.createGain();
-  droneVolume.gain.value = 0.5;
+      const shade = Math.random() > 0.5 ? 255 : 0;
+      const alpha = Math.random() * 0.13;
 
-  drone1.connect(filter);
-  drone2.connect(filter);
-  filter.connect(droneVolume);
-  droneVolume.connect(musicMaster);
+      ctx.fillStyle = `rgba(${shade},${shade},${shade},${alpha})`;
+      ctx.fillRect(x, y, 1 + Math.random() * 4, 1 + Math.random() * 3);
+    }
 
-  drone1.start();
-  drone2.start();
+    // Marques et fissures décoratives
+    for (let i = 0; i < 45; i++) {
+      let x = Math.random() * size;
+      let y = Math.random() * size;
 
-  // PULSATIONS
-  const pulse = audioContext.createOscillator();
-  const pulseVolume = audioContext.createGain();
+      ctx.strokeStyle = "rgba(20,20,20,0.18)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
 
-  pulse.type = "sine";
-  pulse.frequency.value = 42;
+      for (let j = 0; j < 5; j++) {
+        x += Math.random() * 18 - 9;
+        y += Math.random() * 18;
+        ctx.lineTo(x, y);
+      }
 
-  pulseVolume.gain.value = 0.012;
+      ctx.stroke();
+    }
+  }
 
-  const pulseLfo = audioContext.createOscillator();
-  const pulseLfoGain = audioContext.createGain();
+  if (type === "ceiling") {
+    // Plafond légèrement jauni
+    for (let i = 0; i < 7000; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
 
-  pulseLfo.frequency.value = 1.2;
-  pulseLfoGain.gain.value = 0.01;
+      ctx.fillStyle = Math.random() > 0.5
+        ? "rgba(255,255,255,0.08)"
+        : "rgba(70,55,20,0.07)";
 
-  pulseLfo.connect(pulseLfoGain);
-  pulseLfoGain.connect(pulseVolume.gain);
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
 
-  pulse.connect(pulseVolume);
-  pulseVolume.connect(musicMaster);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-  pulse.start();
-  pulseLfo.start();
-
-  // NOTE AIGUË INQUIÉTANTE
-  highNote = audioContext.createOscillator();
-  const highVolume = audioContext.createGain();
-
-  highNote.type = "sine";
-  highNote.frequency.value = 220;
-  highVolume.gain.value = 0.025;
-
-  highNote.connect(highVolume);
-  highVolume.connect(musicMaster);
-
-  highNote.start();
+  return texture;
 }
 
-// MUSIQUE DU PARKING
-function setParkingMusic() {
+/* =====================================
+   MATERIALS
+===================================== */
 
-  if (!musicStarted) return;
+const wallpaperTexture = makeTexture("wallpaper", "#c8b45b");
+wallpaperTexture.repeat.set(2, 1);
 
-  drone1.frequency.setTargetAtTime(
-    40, audioContext.currentTime, 2
-  );
+const carpetTexture = makeTexture("carpet", "#8d825e");
+carpetTexture.repeat.set(5, 5);
 
-  drone2.frequency.setTargetAtTime(
-    43, audioContext.currentTime, 2
-  );
+const concreteTexture = makeTexture("concrete", "#55534e");
+concreteTexture.repeat.set(4, 4);
 
-  highNote.frequency.setTargetAtTime(
-    110, audioContext.currentTime, 2
-  );
+const ceilingTexture = makeTexture("ceiling", "#a99c69");
+ceilingTexture.repeat.set(3, 3);
+
+const wallMaterial = new THREE.MeshStandardMaterial({
+  map: wallpaperTexture,
+  roughness: 0.95
+});
+
+const carpetMaterial = new THREE.MeshStandardMaterial({
+  map: carpetTexture,
+  roughness: 1
+});
+
+const concreteMaterial = new THREE.MeshStandardMaterial({
+  map: concreteTexture,
+  roughness: 1
+});
+
+const ceilingMaterial = new THREE.MeshStandardMaterial({
+  map: ceilingTexture,
+  roughness: 0.95
+});
+
+/* =====================================
+   LIGHTING
+===================================== */
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+
+const mainLight = new THREE.PointLight(0xffe6a1, 1.8, 35);
+mainLight.position.set(0, 3.5, 0);
+mainLight.castShadow = true;
+scene.add(mainLight);
+
+/* =====================================
+   WORLD HELPERS
+===================================== */
+
+function addObject(object) {
+  scene.add(object);
+  worldObjects.push(object);
+  return object;
 }
 
-// ==========================================
-// COLLISIONS
-// ==========================================
+function clearWorld() {
+  for (const object of worldObjects) {
+    scene.remove(object);
+  }
 
-function addCollider(x, z, w, d) {
-  colliders.push({ x, z, w, d });
+  worldObjects.length = 0;
+  colliders.length = 0;
+
+  if (monster) {
+    scene.remove(monster);
+    monster = null;
+  }
+
+  monsterActive = false;
 }
 
-function createWall(x, y, z, w, h, d, material = yellowWall) {
-
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(w, h, d),
-    material
-  );
+function createBox(
+  x, y, z,
+  width, height, depth,
+  material,
+  solid = false
+) {
+  const geometry = new THREE.BoxGeometry(width, height, depth);
+  const mesh = new THREE.Mesh(geometry, material);
 
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
 
-  world.add(mesh);
+  addObject(mesh);
 
-  addCollider(x, z, w, d);
+  if (solid) {
+    colliders.push({
+      minX: x - width / 2,
+      maxX: x + width / 2,
+      minZ: z - depth / 2,
+      maxZ: z + depth / 2
+    });
+  }
 
   return mesh;
 }
 
-// ==========================================
-// SOL ET PLAFOND
-// ==========================================
-
-function createFloor(x, z, w, d, material = yellowFloor) {
-
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(w, 0.2, d),
+function createFloor(material, size = 40) {
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(size, size),
     material
   );
 
-  mesh.position.set(x, -0.1, z);
-  mesh.receiveShadow = true;
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = 0;
+  floor.receiveShadow = true;
 
-  world.add(mesh);
+  addObject(floor);
 }
 
-function createCeiling(x, z, w, d, material = yellowWall) {
-
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(w, 0.2, d),
+function createCeiling(material, size = 40) {
+  const ceiling = new THREE.Mesh(
+    new THREE.PlaneGeometry(size, size),
     material
   );
 
-  mesh.position.set(x, 4, z);
-  world.add(mesh);
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = 4;
+  addObject(ceiling);
 }
 
-// ==========================================
-// LUMIÈRES
-// ==========================================
+function createWall(x, z, width, height = 4, depth = 0.35) {
+  return createBox(
+    x, height / 2, z,
+    width, height, depth,
+    wallMaterial,
+    true
+  );
+}
 
-function createLight(x, z, intensity = 1.8) {
+/* =====================================
+   FLUORESCENT LIGHTS
+===================================== */
 
-  const light = new THREE.PointLight(
-    0xffe6a0,
-    intensity,
-    13
+function createFluorescent(x, z, color = 0xfff1b8) {
+  const lampMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: color,
+    emissiveIntensity: 2
+  });
+
+  const lamp = createBox(
+    x, 3.94, z,
+    2.2, 0.06, 0.45,
+    lampMaterial
   );
 
+  const light = new THREE.PointLight(color, 1.5, 13);
   light.position.set(x, 3.5, z);
-  world.add(light);
+  addObject(light);
 
-  const lamp = new THREE.Mesh(
-    new THREE.BoxGeometry(1.5, 0.08, 0.4),
-    new THREE.MeshBasicMaterial({ color: 0xffffcc })
-  );
+  // Légère variation d'intensité
+  light.userData.baseIntensity = 1.5;
+  light.userData.flicker = Math.random() * 10;
 
-  lamp.position.set(x, 3.85, z);
-  world.add(lamp);
-
+  return light;
 }
 
-// ==========================================
-// PORTE DE SORTIE
-// ==========================================
+/* =====================================
+   BACKROOMS
+===================================== */
+
+function createBackrooms() {
+  clearWorld();
+
+  currentLevel = 0;
+  scene.background = new THREE.Color(0x8e813d);
+  scene.fog = new THREE.FogExp2(0xaaa05f, 0.035);
+
+  createFloor(carpetMaterial, 40);
+  createCeiling(ceilingMaterial, 40);
+
+  // Couloirs et murs extérieurs
+  createWall(0, -16, 11);
+  createWall(-14, -16, 12);
+  createWall(14, -16, 12);
+
+  createWall(0, 16, 28);
+  createWall(-14, 0, 0.35);
+  createWall(14, 0, 0.35);
+
+  // Murs intérieurs pour former un labyrinthe
+  createWall(-7, -9, 0.35, 4, 9);
+  createWall(5, -8, 0.35, 4, 10);
+  createWall(-3, 0, 9, 4, 0.35);
+  createWall(9, 4, 0.35, 4, 8);
+  createWall(-9, 7, 7, 4, 0.35);
+  createWall(1, 10, 8, 4, 0.35);
+
+  // Éclairage
+  createFluorescent(-5, -5);
+  createFluorescent(7, -5);
+  createFluorescent(-5, 7);
+  createFluorescent(7, 11);
+  createFluorescent(0, -13);
+
+  createExit(0, -15.5);
+
+  createMonster();
+
+  camera.position.set(0, 1.7, 5);
+  yaw = 0;
+  pitch = 0;
+
+  levelElement.textContent = "ZONE : BACKROOMS";
+  statusElement.textContent = "OBJECTIF : TROUVER LA SORTIE";
+}
+
+/* =====================================
+   PARKING
+===================================== */
+
+function createParking() {
+  clearWorld();
+
+  currentLevel = 1;
+  scene.background = new THREE.Color(0x24272b);
+  scene.fog = new THREE.FogExp2(0x45484b, 0.025);
+
+  const parkingFloor = concreteMaterial;
+
+  createFloor(parkingFloor, 50);
+  createCeiling(concreteMaterial, 50);
+
+  // Murs du parking
+  createBox(0, 2, -22, 44, 4, 0.5, concreteMaterial, true);
+  createBox(0, 2, 22, 44, 4, 0.5, concreteMaterial, true);
+  createBox(-22, 2, 0, 0.5, 4, 44, concreteMaterial, true);
+  createBox(22, 2, 0, 0.5, 4, 44, concreteMaterial, true);
+
+  // Poteaux en béton
+  for (let x = -16; x <= 16; x += 8) {
+    for (let z = -14; z <= 14; z += 8) {
+      createBox(
+        x, 2, z,
+        0.7, 4, 0.7,
+        concreteMaterial,
+        true
+      );
+    }
+  }
+
+  // Bandes jaunes au sol
+  const lineMaterial = new THREE.MeshStandardMaterial({
+    color: 0xe4c13b,
+    roughness: 0.8
+  });
+
+  for (let x = -16; x <= 16; x += 4) {
+    createBox(
+      x, 0.025, 0,
+      0.09, 0.025, 5,
+      lineMaterial
+    );
+  }
+
+  // Places de parking
+  for (let z = -12; z <= 12; z += 8) {
+    for (let x = -12; x <= 12; x += 8) {
+      createBox(
+        x + 2, 0.03, z,
+        0.08, 0.03, 5,
+        lineMaterial
+      );
+    }
+  }
+
+  // Lampes blanches
+  for (let x = -15; x <= 15; x += 10) {
+    for (let z = -15; z <= 15; z += 10) {
+      const light = new THREE.PointLight(0xdce9ff, 1.8, 15);
+      light.position.set(x, 3.5, z);
+      addObject(light);
+
+      const lamp = new THREE.Mesh(
+        new THREE.BoxGeometry(2, 0.07, 0.5),
+        new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: 0xdce9ff,
+          emissiveIntensity: 2
+        })
+      );
+
+      lamp.position.set(x, 3.95, z);
+      addObject(lamp);
+    }
+  }
+
+  createCars();
+  createExit(0, -21.5);
+
+  camera.position.set(0, 1.7, 16);
+  yaw = Math.PI;
+
+  levelElement.textContent = "ZONE : PARKING SOUTERRAIN";
+  statusElement.textContent = "OBJECTIF : TROUVER LA SORTIE";
+}
+
+/* =====================================
+   CARS
+===================================== */
+
+function createCars() {
+  const carColors = [
+    0x343b46,
+    0x77716b,
+    0x282c30,
+    0x66523e
+  ];
+
+  const positions = [
+    [-12, -9],
+    [5, -9],
+    [-5, 8],
+    [13, 9]
+  ];
+
+  positions.forEach((position, index) => {
+    const group = new THREE.Group();
+
+    const color = carColors[index];
+
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 0.8, 5.2),
+      new THREE.MeshStandardMaterial({
+        color,
+        metalness: 0.45,
+        roughness: 0.5
+      })
+    );
+
+    body.position.y = 0.8;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    group.add(body);
+
+    const cabin = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.75, 2.6),
+      new THREE.MeshStandardMaterial({
+        color: 0x202c36,
+        metalness: 0.25,
+        roughness: 0.35
+      })
+    );
+
+    cabin.position.set(0, 1.5, -0.15);
+    group.add(cabin);
+
+    const tireMaterial = new THREE.MeshStandardMaterial({
+      color: 0x111111,
+      roughness: 1
+    });
+
+    for (const x of [-1.65, 1.65]) {
+      for (const z of [-1.7, 1.7]) {
+        const tire = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.42, 0.42, 0.22, 16),
+          tireMaterial
+        );
+
+        tire.rotation.z = Math.PI / 2;
+        tire.position.set(x, 0.42, z);
+        group.add(tire);
+      }
+    }
+
+    group.position.set(position[0], 0, position[1]);
+    group.rotation.y = Math.PI / 2;
+
+    addObject(group);
+
+    colliders.push({
+      minX: position[0] - 2,
+      maxX: position[0] + 2,
+      minZ: position[1] - 3,
+      maxZ: position[1] + 3
+    });
+  });
+}
+
+/* =====================================
+   EXIT DOOR
+===================================== */
 
 function createExit(x, z) {
+  const frameMaterial = new THREE.MeshStandardMaterial({
+    color: 0x29251b,
+    roughness: 0.9
+  });
 
-  const frame = new THREE.Mesh(
-    new THREE.BoxGeometry(3, 3.3, 0.35),
-    new THREE.MeshStandardMaterial({ color: 0x292929 })
+  const doorMaterial = new THREE.MeshStandardMaterial({
+    color: 0x66542d,
+    roughness: 0.8,
+    metalness: 0.1
+  });
+
+  createBox(x - 1.7, 1.7, z, 0.25, 3.4, 0.3, frameMaterial);
+  createBox(x + 1.7, 1.7, z, 0.25, 3.4, 0.3, frameMaterial);
+  createBox(x, 3.35, z, 3.6, 0.2, 0.3, frameMaterial);
+
+  const door = createBox(
+    x, 1.6, z - 0.05,
+    3.1, 3.1, 0.2,
+    doorMaterial
   );
 
-  frame.position.set(x, 1.65, z);
-  world.add(frame);
+  door.userData.isExit = true;
 
-  exitDoor = new THREE.Mesh(
-    new THREE.BoxGeometry(2.5, 3, 0.25),
+  const sign = new THREE.Mesh(
+    new THREE.BoxGeometry(1.3, 0.4, 0.08),
     new THREE.MeshStandardMaterial({
-      color: 0x16a34a,
-      emissive: 0x073b14
+      color: 0x176c39,
+      emissive: 0x0b401c,
+      emissiveIntensity: 1.5
     })
   );
 
-  exitDoor.position.set(x, 1.5, z);
-  world.add(exitDoor);
-
-  const glow = new THREE.PointLight(0x00ff44, 2, 7);
-  glow.position.set(x, 2, z - 1);
-  world.add(glow);
+  sign.position.set(x, 3.65, z - 0.25);
+  addObject(sign);
 }
 
-// ==========================================
-// MONSTRE
-// ==========================================
+/* =====================================
+   MONSTER
+===================================== */
 
-function createMonster(x, z) {
+function createMonster() {
+  monster = new THREE.Group();
 
-  monster.clear();
+  const darkMaterial = new THREE.MeshStandardMaterial({
+    color: 0x11100f,
+    roughness: 0.95
+  });
 
   const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.38, 1.1, 4, 8),
-    blackMaterial
+    new THREE.BoxGeometry(0.9, 1.8, 0.6),
+    darkMaterial
   );
 
-  body.position.y = 1.1;
+  body.position.y = 1.3;
   monster.add(body);
 
   const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.4, 16, 16),
-    blackMaterial
+    new THREE.SphereGeometry(0.42, 16, 16),
+    darkMaterial
   );
 
-  head.position.y = 2;
+  head.position.y = 2.5;
   monster.add(head);
 
-  // YEUX ROUGES
   const eyeMaterial = new THREE.MeshBasicMaterial({
-    color: 0xff0000
+    color: 0xff1717
   });
 
-  for (const xEye of [-0.16, 0.16]) {
-
+  for (const x of [-0.16, 0.16]) {
     const eye = new THREE.Mesh(
-      new THREE.SphereGeometry(0.075, 12, 12),
+      new THREE.SphereGeometry(0.055, 8, 8),
       eyeMaterial
     );
 
-    eye.position.set(xEye, 2.05, 0.35);
+    eye.position.set(x, 2.55, -0.37);
     monster.add(eye);
   }
 
-  monster.position.set(x, 0, z);
+  for (const x of [-0.55, 0.55]) {
+    const arm = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 1.4, 0.22),
+      darkMaterial
+    );
+
+    arm.position.set(x, 1.25, 0);
+    monster.add(arm);
+  }
+
+  monster.position.set(8, 0, -8);
+  scene.add(monster);
+
+  monsterActive = true;
 }
 
-// ==========================================
-// NIVEAU 0 : BACKROOMS
-// ==========================================
-
-function createBackrooms() {
-
-  scene.background = new THREE.Color(0x17160d);
-  scene.fog = new THREE.Fog(0x17160d, 5, 38);
-
-  createFloor(0, 0, 32, 32);
-  createCeiling(0, 0, 32, 32);
-
-  // MURS EXTÉRIEURS
-  createWall(-8.5, 2, -16, 15, 4, 0.3);
-  createWall(8.5, 2, -16, 15, 4, 0.3);
-
-  createWall(-16, 2, 0, 0.3, 4, 32);
-  createWall(16, 2, 0, 0.3, 4, 32);
-  createWall(0, 2, 16, 32, 4, 0.3);
-
-  // CLOISONS
-  createWall(-8, 2, -7, 0.3, 4, 10);
-  createWall(-4, 2, -11, 8, 4, 0.3);
-
-  createWall(5, 2, -5, 0.3, 4, 12);
-  createWall(10, 2, 2, 10, 4, 0.3);
-
-  createWall(-9, 2, 5, 10, 4, 0.3);
-  createWall(-12, 2, 9, 0.3, 4, 7);
-
-  createWall(1, 2, 7, 0.3, 4, 8);
-
-  // LUMIÈRES
-  for (let x = -12; x <= 12; x += 6) {
-    for (let z = -12; z <= 12; z += 8) {
-      createLight(x, z, 1.6);
-    }
-  }
-
-  createExit(0, -15.7);
-
-  createMonster(-12, -12);
-
-  monsterSpeed = 1.5;
-
-  camera.position.set(0, 1.7, 12);
-}
-
-// ==========================================
-// VOITURES
-// ==========================================
-
-function createCar(x, z, color) {
-
-  const car = new THREE.Group();
-
-  const carMaterial = new THREE.MeshStandardMaterial({
-    color,
-    metalness: 0.5,
-    roughness: 0.5
-  });
-
-  const base = new THREE.Mesh(
-    new THREE.BoxGeometry(2.2, 0.7, 4),
-    carMaterial
-  );
-
-  base.position.y = 0.65;
-  car.add(base);
-
-  const top = new THREE.Mesh(
-    new THREE.BoxGeometry(1.7, 0.7, 2),
-    new THREE.MeshStandardMaterial({ color: 0x252525 })
-  );
-
-  top.position.set(0, 1.3, -0.2);
-  car.add(top);
-
-  // ROUES
-  const wheelMaterial = new THREE.MeshStandardMaterial({
-    color: 0x080808
-  });
-
-  for (const wx of [-1, 1]) {
-    for (const wz of [-1.2, 1.2]) {
-
-      const wheel = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.35, 0.35, 0.2, 12),
-        wheelMaterial
-      );
-
-      wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(wx, 0.35, wz);
-      car.add(wheel);
-    }
-  }
-
-  car.position.set(x, 0, z);
-  world.add(car);
-
-  addCollider(x, z, 2.5, 4.3);
-}
-
-// ==========================================
-// NIVEAU 1 : PARKING
-// ==========================================
-
-function createParking() {
-
-  scene.background = new THREE.Color(0x08090c);
-  scene.fog = new THREE.Fog(0x08090c, 8, 45);
-
-  createFloor(0, 0, 44, 44, concrete);
-  createCeiling(0, 0, 44, 44, concrete);
-
-  // MURS
-  createWall(-22, 2.5, 0, 0.5, 5, 44, concrete);
-  createWall(22, 2.5, 0, 0.5, 5, 44, concrete);
-
-  createWall(-11, 2.5, -22, 22, 5, 0.5, concrete);
-  createWall(11, 2.5, -22, 22, 5, 0.5, concrete);
-
-  createWall(0, 2.5, 22, 44, 5, 0.5, concrete);
-
-  // PILIERS
-  for (let x = -16; x <= 16; x += 8) {
-    for (let z = -14; z <= 14; z += 14) {
-
-      const pillar = new THREE.Mesh(
-        new THREE.BoxGeometry(0.8, 5, 0.8),
-        concrete
-      );
-
-      pillar.position.set(x, 2.5, z);
-      world.add(pillar);
-
-      addCollider(x, z, 0.9, 0.9);
-    }
-  }
-
-  // VOITURES
-  createCar(-6, -6, 0x333b55);
-  createCar(4, -9, 0x663333);
-  createCar(11, 3, 0x444444);
-  createCar(-10, 9, 0x555522);
-  createCar(5, 11, 0x222222);
-
-  // LUMIÈRES
-  for (let x = -16; x <= 16; x += 8) {
-    createLight(x, 0, 2);
-  }
-
-  // SORTIE
-  createExit(0, -21.7);
-
-  // MONSTRE
-  createMonster(12, -12);
-
-  monsterSpeed = 2;
-
-  camera.position.set(0, 1.7, 17);
-
-  // MUSIQUE PLUS GRAVE
-  setParkingMusic();
-}
-
-// ==========================================
-// CHARGEMENT DES NIVEAUX
-// ==========================================
-
-function loadLevel(number) {
-
-  world.clear();
-  monster.clear();
-
-  colliders = [];
-
-  level = number;
-
-  if (level === 0) {
-
-    createBackrooms();
-
-    document.getElementById('level').textContent =
-      'Niveau 0 - Backrooms';
-
-  } else if (level === 1) {
-
-    createParking();
-
-    document.getElementById('level').textContent =
-      'Niveau 1 - Parking';
-  }
-
-  document.getElementById('status').textContent =
-    'Trouve la sortie...';
-
-  document.getElementById('message').textContent = '';
-}
-
-// ==========================================
-// DÉMARRER LE JEU
-// ==========================================
-
-function startGame() {
-
-  if (gameOver || victory) {
-    restartGame();
-    return;
-  }
-
-  startMusic();
-
-  renderer.domElement.requestPointerLock();
-}
-
-window.startGame = startGame;
-
-document.addEventListener('pointerlockchange', () => {
-
-  gameStarted =
-    document.pointerLockElement === renderer.domElement;
-
-});
-
-// ==========================================
-// SOURIS
-// ==========================================
-
-document.addEventListener('mousemove', (event) => {
-
-  if (!gameStarted) return;
-
-  yaw -= event.movementX * 0.002;
-  pitch -= event.movementY * 0.002;
-
-  pitch = THREE.MathUtils.clamp(pitch, -1.3, 1.3);
-});
-
-// ==========================================
-// CLAVIER
-// ==========================================
-
-document.addEventListener('keydown', (event) => {
-
-  const key = event.key.toLowerCase();
-
-  keys[key] = true;
-
-  if (key === 'e' && !event.repeat) {
-    checkExit();
-  }
-
-  if (key === 'r' && (gameOver || victory)) {
-    restartGame();
-  }
-});
-
-document.addEventListener('keyup', (event) => {
-  keys[event.key.toLowerCase()] = false;
-});
-
-// ==========================================
-// COLLISIONS
-// ==========================================
-
-function canMove(x, z) {
-
+/* =====================================
+   PLAYER COLLISIONS
+===================================== */
+
+function isBlocked(x, z) {
   const radius = 0.35;
 
-  for (const c of colliders) {
-
+  for (const wall of colliders) {
     if (
-      Math.abs(x - c.x) < c.w / 2 + radius &&
-      Math.abs(z - c.z) < c.d / 2 + radius
+      x + radius > wall.minX &&
+      x - radius < wall.maxX &&
+      z + radius > wall.minZ &&
+      z - radius < wall.maxZ
     ) {
-      return false;
+      return true;
     }
   }
 
-  return true;
+  return false;
 }
 
-// ==========================================
-// SORTIES
-// ==========================================
+/* =====================================
+   PLAYER MOVEMENT
+===================================== */
 
-function checkExit() {
+function updateMovement(delta) {
+  if (!gameStarted || gameOver || victory) return;
 
-  if (!exitDoor || !gameStarted) return;
+  const speed = running ? 6.5 : 3.6;
 
-  const distance = camera.position.distanceTo(
-    exitDoor.position
-  );
+  const direction = new THREE.Vector3();
 
-  if (distance < 3.5) {
+  if (moveForward) direction.z -= 1;
+  if (moveBackward) direction.z += 1;
+  if (moveLeft) direction.x -= 1;
+  if (moveRight) direction.x += 1;
 
-    if (level === 0) {
-
-      document.getElementById('message').textContent =
-        'NOUVEAU NIVEAU...';
-
-      loadLevel(1);
-
-    } else {
-
-      victory = true;
-      gameStarted = false;
-
-      document.exitPointerLock();
-
-      document.getElementById('message').innerHTML =
-        'TU AS SURVÉCU !<br>YELLOW NIGHTMARE';
-
-      document.getElementById('status').textContent =
-        'VICTOIRE ! Appuie sur R pour recommencer';
-    }
-
-  } else {
-
-    document.getElementById('message').textContent =
-      'RAPPROCHE-TOI DE LA PORTE';
-
-    setTimeout(() => {
-
-      if (!gameOver && !victory) {
-        document.getElementById('message').textContent = '';
-      }
-
-    }, 1200);
-  }
-}
-
-// ==========================================
-// DÉPLACEMENT DU JOUEUR
-// ==========================================
-
-function movePlayer(dt) {
-
-  const speed = 5 * dt;
+  direction.normalize();
 
   const forward = new THREE.Vector3(
     -Math.sin(yaw),
@@ -681,143 +755,330 @@ function movePlayer(dt) {
 
   const movement = new THREE.Vector3();
 
-  if (keys['z'] || keys['w']) movement.add(forward);
-  if (keys['s']) movement.sub(forward);
-  if (keys['d']) movement.add(right);
-  if (keys['q'] || keys['a']) movement.sub(right);
+  movement.addScaledVector(forward, -direction.z);
+  movement.addScaledVector(right, direction.x);
+  movement.normalize();
 
-  if (movement.lengthSq() > 0) {
+  const nextX = camera.position.x + movement.x * speed * delta;
+  const nextZ = camera.position.z + movement.z * speed * delta;
 
-    movement.normalize().multiplyScalar(speed);
-
-    const newX = camera.position.x + movement.x;
-
-    if (canMove(newX, camera.position.z)) {
-      camera.position.x = newX;
-    }
-
-    const newZ = camera.position.z + movement.z;
-
-    if (canMove(camera.position.x, newZ)) {
-      camera.position.z = newZ;
-    }
+  if (!isBlocked(nextX, camera.position.z)) {
+    camera.position.x = nextX;
   }
 
-  camera.position.y = 1.7;
+  if (!isBlocked(camera.position.x, nextZ)) {
+    camera.position.z = nextZ;
+  }
 
-  camera.rotation.order = 'YXZ';
-  camera.rotation.set(pitch, yaw, 0);
+  // Gravité
+  velocityY -= 15 * delta;
+  camera.position.y += velocityY * delta;
+
+  if (camera.position.y < 1.7) {
+    camera.position.y = 1.7;
+    velocityY = 0;
+    canJump = true;
+  }
+
+  camera.rotation.order = "YXZ";
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
 }
 
-// ==========================================
-// IA DU MONSTRE
-// ==========================================
+/* =====================================
+   MONSTER MOVEMENT
+===================================== */
 
-function updateMonster(dt) {
+function updateMonster(delta) {
+  if (!monster || !monsterActive || currentLevel !== 0) return;
+  if (gameOver || victory) return;
 
-  const direction = new THREE.Vector3(
-    camera.position.x - monster.position.x,
-    0,
-    camera.position.z - monster.position.z
-  );
+  const dx = camera.position.x - monster.position.x;
+  const dz = camera.position.z - monster.position.z;
 
-  const distance = direction.length();
+  const distance = Math.sqrt(dx * dx + dz * dz);
 
   if (distance > 0.1) {
-
-    direction.normalize();
-
-    monster.position.addScaledVector(
-      direction,
-      monsterSpeed * dt
-    );
-
-    monster.rotation.y = Math.atan2(
-      direction.x,
-      direction.z
-    );
+    monster.position.x += (dx / distance) * monsterSpeed * delta;
+    monster.position.z += (dz / distance) * monsterSpeed * delta;
   }
 
-  // PETIT MOUVEMENT DU MONSTRE
-  monster.position.y =
-    Math.sin(performance.now() * 0.005) * 0.08;
+  monster.lookAt(camera.position.x, 0, camera.position.z);
 
-  // DÉFAITE
-  if (distance < 1.25) {
+  // Petite animation de déplacement
+  monster.position.y = Math.abs(Math.sin(clock.elapsedTime * 5)) * 0.07;
 
-    gameOver = true;
-    gameStarted = false;
-
-    document.exitPointerLock();
-
-    document.getElementById('message').innerHTML =
-      'GAME OVER<br>LE MONSTRE T’A ATTRAPÉ';
-
-    document.getElementById('status').textContent =
-      'Appuie sur R pour recommencer';
+  if (distance < 1.3) {
+    endGame();
   }
 }
 
-// ==========================================
-// RECOMMENCER
-// ==========================================
+/* =====================================
+   EXIT INTERACTION
+===================================== */
 
-function restartGame() {
+function interact() {
+  if (!gameStarted || gameOver || victory) return;
 
-  gameOver = false;
-  victory = false;
+  const exitZ = currentLevel === 0 ? -15.5 : -21.5;
+  const distance = camera.position.distanceTo(
+    new THREE.Vector3(0, 1.7, exitZ)
+  );
+
+  if (distance < 4) {
+    if (currentLevel === 0) {
+      createParking();
+      messageElement.textContent = "TU AS TROUVÉ LE PARKING...";
+      setTimeout(() => {
+        messageElement.textContent = "";
+      }, 2500);
+    } else {
+      winGame();
+    }
+  } else {
+    messageElement.textContent = "APPROCHE-TOI DE LA SORTIE";
+    setTimeout(() => {
+      messageElement.textContent = "";
+    }, 1500);
+  }
+}
+
+/* =====================================
+   GAME STATES
+===================================== */
+
+function endGame() {
+  gameOver = true;
   gameStarted = false;
 
-  yaw = 0;
-  pitch = 0;
-  keys = {};
+  document.exitPointerLock?.();
 
-  loadLevel(0);
+  messageElement.textContent = "LE MONSTRE T'A TROUVÉ...";
+  statusElement.textContent = "PARTIE TERMINÉE";
 
-  document.getElementById('start').style.display = 'none';
+  setTimeout(() => {
+    startMenu.style.display = "flex";
+    startMenu.querySelector("h1").innerHTML =
+      "GAME<br><span>OVER</span>";
 
+    document.querySelector(".description").textContent =
+      "Tu t'es perdu dans les Backrooms. Réessaie de trouver la sortie.";
+
+    document.getElementById("play-button").textContent =
+      "RECOMMENCER";
+  }, 800);
+}
+
+function winGame() {
+  victory = true;
+  gameStarted = false;
+
+  document.exitPointerLock?.();
+
+  startMenu.style.display = "flex";
+  startMenu.querySelector("h1").innerHTML =
+    "YOU<br><span>ESCAPED</span>";
+
+  document.querySelector(".description").textContent =
+    "Tu as réussi à trouver la sortie. Mais es-tu vraiment sorti ?";
+
+  document.getElementById("play-button").textContent =
+    "REJOUER";
+}
+
+function restartGame() {
+  gameOver = false;
+  victory = false;
+
+  messageElement.textContent = "";
+
+  startMenu.querySelector("h1").innerHTML =
+    "YELLOW<br><span>NIGHTMARE</span>";
+
+  document.querySelector(".description").textContent =
+    "Tu es perdu dans un endroit qui ne devrait pas exister. Explore les couloirs, trouve la sortie et reste vigilant.";
+
+  document.getElementById("play-button").textContent =
+    "ENTRER DANS LE CAUCHEMAR";
+
+  createBackrooms();
   startGame();
 }
 
-// ==========================================
-// ANIMATION
-// ==========================================
+/* =====================================
+   SOUND — AMBIANCE GÉNÉRÉE
+===================================== */
+
+let audioContext;
+let musicStarted = false;
+
+function startAmbientSound() {
+  if (musicStarted) return;
+
+  try {
+    audioContext = new (
+      window.AudioContext || window.webkitAudioContext
+    )();
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const filter = audioContext.createBiquadFilter();
+
+    oscillator.type = "sawtooth";
+    oscillator.frequency.value = 48;
+
+    filter.type = "lowpass";
+    filter.frequency.value = 120;
+
+    gain.gain.value = 0.035;
+
+    oscillator.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start();
+
+    const pulse = audioContext.createOscillator();
+    const pulseGain = audioContext.createGain();
+
+    pulse.type = "sine";
+    pulse.frequency.value = 0.6;
+    pulseGain.gain.value = 0.012;
+
+    pulse.connect(pulseGain);
+    pulseGain.connect(audioContext.destination);
+    pulse.start();
+
+    musicStarted = true;
+  } catch (error) {
+    console.warn("Audio indisponible :", error);
+  }
+}
+
+/* =====================================
+   START GAME
+===================================== */
+
+window.startGame = function () {
+  if (gameOver || victory) {
+    restartGame();
+    return;
+  }
+
+  startAmbientSound();
+
+  gameStarted = true;
+  startMenu.style.display = "none";
+
+  renderer.domElement.requestPointerLock?.();
+};
+
+/* =====================================
+   KEYBOARD
+===================================== */
+
+document.addEventListener("keydown", (event) => {
+  keys[event.code] = true;
+
+  if (event.code === "KeyW" || event.code === "KeyZ") moveForward = true;
+  if (event.code === "KeyS") moveBackward = true;
+  if (event.code === "KeyA" || event.code === "KeyQ") moveLeft = true;
+  if (event.code === "KeyD") moveRight = true;
+
+  if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+    running = true;
+  }
+
+  if (event.code === "KeyE") interact();
+
+  if (event.code === "Space" && canJump && gameStarted) {
+    velocityY = 5;
+    canJump = false;
+  }
+});
+
+document.addEventListener("keyup", (event) => {
+  keys[event.code] = false;
+
+  if (event.code === "KeyW" || event.code === "KeyZ") moveForward = false;
+  if (event.code === "KeyS") moveBackward = false;
+  if (event.code === "KeyA" || event.code === "KeyQ") moveLeft = false;
+  if (event.code === "KeyD") moveRight = false;
+
+  if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+    running = false;
+  }
+});
+
+/* =====================================
+   MOUSE LOOK
+===================================== */
+
+document.addEventListener("mousemove", (event) => {
+  if (!gameStarted || document.pointerLockElement !== renderer.domElement) {
+    return;
+  }
+
+  yaw -= event.movementX * 0.002;
+  pitch -= event.movementY * 0.002;
+
+  pitch = Math.max(-1.45, Math.min(1.45, pitch));
+});
+
+document.addEventListener("pointerlockchange", () => {
+  if (document.pointerLockElement !== renderer.domElement && gameStarted) {
+    gameStarted = false;
+    startMenu.style.display = "flex";
+  }
+});
+
+/* =====================================
+   LIGHT FLICKER
+===================================== */
+
+function updateLights() {
+  for (const object of worldObjects) {
+    if (object.isPointLight && object.userData.baseIntensity) {
+      const flicker =
+        Math.sin(clock.elapsedTime * 8 + object.userData.flicker) > 0.97
+          ? 0.25
+          : 1;
+
+      object.intensity = object.userData.baseIntensity * flicker;
+    }
+  }
+}
+
+/* =====================================
+   ANIMATION LOOP
+===================================== */
 
 function animate() {
-
   requestAnimationFrame(animate);
 
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const delta = Math.min(clock.getDelta(), 0.05);
 
-  if (gameStarted && !gameOver && !victory) {
-
-    movePlayer(dt);
-    updateMonster(dt);
-  }
+  updateMovement(delta);
+  updateMonster(delta);
+  updateLights();
 
   renderer.render(scene, camera);
 }
 
-// ==========================================
-// REDIMENSIONNEMENT
-// ==========================================
+/* =====================================
+   WINDOW RESIZE
+===================================== */
 
-window.addEventListener('resize', () => {
-
-  camera.aspect =
-    window.innerWidth / window.innerHeight;
-
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
 
-  renderer.setSize(
-    window.innerWidth,
-    window.innerHeight
-  );
+  renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// ==========================================
-// LANCEMENT
-// ==========================================
+/* =====================================
+   INITIALIZATION
+===================================== */
 
-loadLevel(0);
+createBackrooms();
 animate();
